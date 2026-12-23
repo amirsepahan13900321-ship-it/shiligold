@@ -30,6 +30,12 @@ footer{background:#211e19;color:#eee3d0;padding:40px 0 20px;margin-top:20px}.foo
 .toast{position:fixed;bottom:22px;left:22px;background:#211e19;color:white;border:1px solid #d4af69;padding:12px 18px;border-radius:12px;z-index:60;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none;font-size:12px}.toast.show{opacity:1;transform:none}
 @media(max-width:900px){nav{gap:10px;font-size:10px}.grid{grid-template-columns:repeat(3,1fr)}.catGrid{grid-template-columns:repeat(4,1fr)}.pic{height:220px}}
 @media(max-width:650px){.head{height:68px}.mobileMenu{display:inline-flex}.nav{display:none;position:absolute;top:68px;right:0;left:0;background:#fffdfc;flex-direction:column;align-items:stretch;padding:15px 22px;border-bottom:1px solid var(--line)}.nav.open{display:flex}.nav a{padding:8px}.logo b{font-size:23px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.pic{height:185px}.catGrid{grid-template-columns:repeat(3,1fr)}.cat img{height:85px}.heroBox{min-height:400px}.heroText{padding:27px}.trust{grid-template-columns:1fr}.two,.productDetail{grid-template-columns:1fr}.detailImage{min-height:300px}.footGrid{grid-template-columns:1fr 1fr}.sectionHead{align-items:start;flex-direction:column}.control{min-width:0;flex:1}.formGrid{grid-template-columns:1fr}}
+
+/* Live market rates */
+.ratesBar{margin:22px auto 28px;padding:20px 22px;border:1px solid rgba(190,151,82,.28);border-radius:18px;background:linear-gradient(135deg,#211e19,#30291f);color:#f8f2e7;box-shadow:0 12px 30px rgba(0,0,0,.08)}
+.ratesTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.ratesTitle{margin:0;font-size:1.12rem;color:#e8c98d}.ratesHint{font-size:.78rem;color:#c9bda9}.ratesGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rateCard{min-width:0;padding:14px 15px;border:1px solid rgba(232,201,141,.18);border-radius:13px;background:rgba(255,255,255,.045)}.rateName{display:block;color:#d9c9ad;font-size:.86rem;margin-bottom:9px}.rateValue{display:block;font-size:clamp(1rem,2.2vw,1.35rem);font-weight:700;color:#fff;overflow-wrap:anywhere}.rateUnit{font-size:.76rem;color:#c9bda9;margin-right:4px}.rateMeta{display:block;margin-top:8px;font-size:.7rem;color:#b9ad99;line-height:1.8}.rateStatus{font-size:.72rem;color:#d9c9ad}.rateStatus:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#79b88a;margin-left:7px}.rateStatus.loading:before{background:#d6b36c}.rateStatus.error:before{background:#d77d70}.ratesCredit{margin:13px 0 0;text-align:left;font-size:.7rem;color:#b9ad99}.ratesCredit a{color:#e8c98d;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){.ratesBar{margin:16px auto 22px;padding:16px 13px}.ratesGrid{grid-template-columns:1fr;gap:9px}.rateCard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px;padding:12px}.rateName{margin:0}.rateValue{grid-column:2;grid-row:1/3;text-align:left}.rateMeta{margin:0}.ratesTop{align-items:flex-start;flex-direction:column;gap:5px}}
+
 </style>
 </head>
 <body>
@@ -42,6 +48,17 @@ footer{background:#211e19;color:#eee3d0;padding:40px 0 20px;margin-top:20px}.foo
 </nav>
 <div class="actions"><button class="icon" onclick="go('search')" title="جست‌وجو">⌕</button><button class="icon" onclick="go('favorites')" title="علاقه‌مندی‌ها">♡</button><button class="icon" onclick="go('cart')" title="سبد خرید">🛍<span class="count" id="cartCount">۰</span></button></div>
 </div></header>
+
+<section class="wrap ratesBar" id="liveRates" aria-label="تابلوی نرخ‌های آنلاین">
+  <div class="ratesTop"><h2 class="ratesTitle">تابلوی نرخ‌های بازار</h2><span class="rateStatus loading" id="ratesStatus" aria-live="polite">در حال دریافت آخرین نرخ‌ها…</span></div>
+  <div class="ratesGrid">
+    <article class="rateCard"><span class="rateName">طلای ۱۸ عیار · هر گرم</span><strong class="rateValue" id="rateGold18">—</strong><small class="rateMeta" id="timeGold18">در انتظار دریافت نرخ</small></article>
+    <article class="rateCard"><span class="rateName">طلای ۲۴ عیار · هر گرم</span><strong class="rateValue" id="rateGold24">—</strong><small class="rateMeta" id="timeGold24">در انتظار دریافت نرخ</small></article>
+    <article class="rateCard"><span class="rateName">دلار آزاد</span><strong class="rateValue" id="rateUsd">—</strong><small class="rateMeta" id="timeUsd">در انتظار دریافت نرخ</small></article>
+  </div>
+  <p class="ratesCredit">منبع نرخ‌ها: <a href="https://nerkhara.com" target="_blank" rel="noopener noreferrer">نرخ‌آرا</a> · مبالغ به تومان هستند.</p>
+</section>
+
 <main class="wrap">
 <section id="page-home" class="page active">
 <div class="hero"><div class="heroBox" id="heroBox"><div class="heroText"><span class="eyebrow">THE ART OF GOLD</span><h1>درخششِ <em>ماندگار</em>برای سلیقه‌های خوب</h1><p>به دنیای ظرافت و زیبایی شایلی خوش آمدید؛ مجموعه‌ای از طرح‌های منتخب طلا و جواهر برای الهام گرفتن و انتخابی دلنشین.</p><div class="heroBtns"><button class="btn gold" onclick="go('shop')">مشاهده ویترین</button><button class="btn ghost" onclick="go('collections')">کلکسیون اختصاصی</button></div></div></div></div>
@@ -107,5 +124,55 @@ function resetDemoProducts(){products=originalProducts.slice();saveState();rende
 function convertWeight(){const g=Number(document.getElementById('gramInput').value);document.getElementById('weightResult').textContent=Number.isFinite(g)&&g>=0?`${g.toLocaleString('fa-IR')} گرم = ${(g*1000).toLocaleString('fa-IR')} سوت`:'وزن معتبر وارد کنید'}
 renderHome();renderShop();updateCount();
 const route=location.hash.slice(1);if(route&&route!=='home'){const [pg,arg]=route.split('-');go(pg,Number.isFinite(Number(arg))&&arg!==undefined?Number(arg):arg);history.replaceState({},'',location.hash)}
+
+// دریافت نرخ‌های آنلاین از API عمومی نرخ‌آرا؛ این بخش مستقل از پنل نمایشی است.
+const NERKHARA_API='https://nerkhara.com/api/v1/latest.json';
+const RATE_ITEMS=[
+  {id:'gold-18k',value:'rateGold18',time:'timeGold18'},
+  {id:'gold-24k',value:'rateGold24',time:'timeGold24'},
+  {id:'usd',value:'rateUsd',time:'timeUsd'}
+];
+function formatRateNumber(value){return Number(value).toLocaleString('fa-IR',{maximumFractionDigits:0});}
+function formatRateTime(value){
+  if(!value)return 'زمان ثبت نرخ در دسترس نیست';
+  const d=new Date(value.endsWith('Z')?value:value+'Z');
+  if(Number.isNaN(d.getTime()))return 'زمان ثبت: '+value;
+  return 'آخرین ثبت: '+d.toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Tehran'})+' (تهران)';
+}
+async function loadLiveRates(){
+  const status=document.getElementById('ratesStatus');
+  status.textContent='در حال به‌روزرسانی…';status.className='rateStatus loading';
+  try{
+    const response=await fetch(NERKHARA_API,{cache:'no-store'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const data=await response.json();
+    const items=Array.isArray(data.items)?data.items:[];
+    for(const config of RATE_ITEMS){
+      const item=items.find(x=>x.id===config.id);
+      const valueEl=document.getElementById(config.value);
+      const timeEl=document.getElementById(config.time);
+      if(!item||item.price==null||item.stale){
+        valueEl.textContent='فعلاً در دسترس نیست';
+        timeEl.textContent=item?.stale?'آخرین داده قدیمی است؛ برای جلوگیری از نمایش نرخ منقضی پنهان شد.':'نرخ از منبع دریافت نشد.';
+        continue;
+      }
+      valueEl.textContent=formatRateNumber(item.price)+' تومان';
+      timeEl.textContent=formatRateTime(item.updated_utc||item.as_of);
+    }
+    status.textContent='نرخ‌ها دریافت شدند';status.className='rateStatus';
+  }catch(error){
+    status.textContent='دریافت نرخ ناموفق بود';status.className='rateStatus error';
+    for(const config of RATE_ITEMS){
+      const valueEl=document.getElementById(config.value);
+      if(valueEl.textContent==='—')valueEl.textContent='خطا در دریافت';
+      document.getElementById(config.time).textContent='اتصال به منبع برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.';
+    }
+    console.warn('NerkhAra rates error:',error);
+  }
+}
+loadLiveRates();
+// منبع نرخ‌آرا داده‌ها را هر ده دقیقه بازسازی می‌کند؛ درخواست پرتکرارتر لازم نیست.
+setInterval(loadLiveRates,10*60*1000);
+
 </script>
 </body></html>
