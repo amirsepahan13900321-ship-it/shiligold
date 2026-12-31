@@ -179,7 +179,37 @@ $('productForm').onsubmit = async (e) => {
   loadProducts();
 };
 
-window.openAdmin = () => { if (admin) { renderOrders(); renderAdminProducts(); } };
+/* ---------- شمارنده‌ی بازدید ---------- */
+// هر مرورگر در هر روز (به وقت تهران) فقط یک بار شمرده می‌شود
+async function recordVisit() {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
+  try { if (localStorage.getItem('visitDay') === today) return; } catch {}
+  const { error } = await db.rpc('record_visit');
+  if (error) return console.warn('visit:', error.message);
+  try { localStorage.setItem('visitDay', today); } catch {}
+}
+
+async function renderStats() {
+  let box = $('adminStats');
+  if (!box) {
+    const panel = el('div', null, 'panel');
+    panel.style.marginBottom = '16px';
+    box = el('div');
+    box.id = 'adminStats';
+    panel.append(el('h3', 'بازدید سایت'), box);
+    $('adminOrders').closest('.panel').before(panel);
+  }
+  const { data, error } = await db.rpc('visit_stats');
+  if (error || !data) return box.replaceChildren(el('p', 'دریافت آمار ناموفق بود'));
+  const fa = (n) => Number(n).toLocaleString('fa-IR');
+  box.replaceChildren(
+    el('p', `امروز: ${fa(data.today)}`),
+    el('p', `۷ روز اخیر: ${fa(data.week)}`),
+    el('p', `۳۰ روز اخیر: ${fa(data.month)}`),
+  );
+}
+
+window.openAdmin = () => { if (admin) { renderStats(); renderOrders(); renderAdminProducts(); } };
 
 async function onSession(session) {
   user = session?.user ?? null;
@@ -190,6 +220,7 @@ async function onSession(session) {
     if (f.data) window.setFavorites(f.data.map((x) => x.product_id));
   } else {
     $('adminOrders').replaceChildren();
+    $('adminStats')?.replaceChildren();
     $('adminProducts').replaceChildren();
   }
   showAccount();
@@ -207,3 +238,4 @@ db.auth.onAuthStateChange((event, session) => {
   setTimeout(() => onSession(session), 0); // فراخوانی مستقیم داخل callback قفل می‌شود
 });
 loadProducts();
+recordVisit();
