@@ -20,7 +20,7 @@ const group = (text) => {
 };
 
 /* ---------- قیمت آنلاین ---------- */
-const GOLD_URL = 'https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json';
+const GOLD_URL = 'https://nerkhara.com/api/v1/latest.json'; // همان منبع تابلوی نرخ‌ها
 let gold = null; // تومان برای هر گرم ۱۸ عیار؛ اگر مطمئن نباشیم null می‌ماند
 let pricing = null;
 let rows = new Map();
@@ -28,11 +28,11 @@ let rows = new Map();
 async function loadGold() {
   try {
     const res = await fetch(GOLD_URL, { cache: 'no-store' });
-    const g = (await res.json()).data.find((x) => x.symbol === 'GOLD_18K_IRR');
-    const age = (t) => (Date.now() - Date.parse(t)) / 3600000;
-    const ok = g.currency === 'IRT' && g.unit === 'gram' && g.price > 0 && !g.stale
-      && age(g.checked_at) < 24 && age(g.timestamp) < 96;
-    gold = ok ? g.price : null;
+    const g = (await res.json()).items.find((x) => x.id === 'gold-18k');
+    const t = g.updated_utc || g.as_of;
+    const age = (Date.now() - Date.parse(t.endsWith('Z') ? t : `${t}Z`)) / 3600000;
+    const ok = Number(g.price) > 0 && !g.stale && age < 96;
+    gold = ok ? Number(g.price) : null;
   } catch (e) {
     console.warn('gold:', e.message);
     gold = null;
