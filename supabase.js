@@ -19,13 +19,46 @@ const group = (text) => {
   return k === 'ساعت' ? 'ساعت طلا' : k === 'ست' ? 'ست طلا' : k ?? 'سایر';
 };
 
+/* ---------- قیمت آنلاین ---------- */
+const GOLD_URL = 'https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json';
+let gold = null; // تومان برای هر گرم ۱۸ عیار؛ اگر مطمئن نباشیم null می‌ماند
+let pricing = null;
+let rows = new Map();
+
+async function loadGold() {
+  try {
+    const res = await fetch(GOLD_URL, { cache: 'no-store' });
+    const g = (await res.json()).data.find((x) => x.symbol === 'GOLD_18K_IRR');
+    const age = (t) => (Date.now() - Date.parse(t)) / 3600000;
+    const ok = g.currency === 'IRT' && g.unit === 'gram' && g.price > 0 && !g.stale
+      && age(g.checked_at) < 24 && age(g.timestamp) < 96;
+    gold = ok ? g.price : null;
+  } catch (e) {
+    console.warn('gold:', e.message);
+    gold = null;
+  }
+}
+
+function priceOf(r) {
+  const weight = Number(r.weight);
+  if (!gold || !pricing || !(weight > 0) || r.wage_percent == null) return null;
+  const base = weight * gold;
+  const wage = base * Number(r.wage_percent) / 100;
+  const profit = (base + wage) * Number(pricing.profit) / 100;
+  const tax = (wage + profit) * Number(pricing.tax) / 100;
+  return Math.round((base + wage + profit + tax) / 1000) * 1000;
+}
+
 async function loadProducts() {
   const [p, c] = await Promise.all([
     db.from('products').select('*').eq('is_active', true).order('id'),
     db.from('categories').select('id,name'),
-  ]);
+    db.from('pricing').select('profit,tax').maybeSingle(),
+    loadGold(),
+  ]).then(([p, c, s]) => { pricing = s.data; return [p, c]; });
   if (p.error) return console.warn('products:', p.error.message);
   cats = c.data || [];
+  rows = new Map(p.data.map((r) => [r.id, r]));
   const names = new Map(cats.map((x) => [x.id, x.name]));
   window.setProducts(p.data.map((r) => {
     const cat = group(names.get(r.category_id) ?? '');
@@ -35,6 +68,7 @@ async function loadProducts() {
       r.image_url ?? '', r.description ?? '',
       cat === 'سایر' ? group(r.name) : cat,
       r.id,
+      priceOf(r),
     ];
   }));
   if (admin) renderAdminProducts();
@@ -150,7 +184,20 @@ function renderAdminProducts() {
       if (r.error) return window.toast('انجام نشد');
       loadProducts();
     };
-    row.append(info, remove);
+    const wage = el('input', null, 'control');
+    Object.assign(wage, { type: 'number', min: 0, max: 100, step: 0.1, placeholder: 'اجرت ٪' });
+    wage.style.width = '90px';
+    wage.value = rows.get(p[5])?.wage_percent ?? '';
+    const save = el('button', 'ذخیره اجرت', 'btn soft');
+    save.onclick = async () => {
+      const value = wage.value === '' ? null : Number(wage.value);
+      if (value !== null && !(value >= 0 && value <= 100)) return window.toast('اجرت باید بین ۰ تا ۱۰۰ باشد');
+      const r = await db.from('products').update({ wage_percent: value }).eq('id', p[5]).select('id');
+      if (r.error || !r.data.length) return window.toast('انجام نشد');
+      window.toast('اجرت ذخیره شد');
+      loadProducts();
+    };
+    row.append(info, wage, save, remove);
     return row;
   }));
 }
@@ -209,7 +256,37 @@ async function renderStats() {
   );
 }
 
-window.openAdmin = () => { if (admin) { renderStats(); renderOrders(); renderAdminProducts(); } };
+function renderPricing() {
+  let box = $('adminPricing');
+  if (!box) {
+    box = el('div', null, 'panel');
+    box.id = 'adminPricing';
+    box.style.marginBottom = '16px';
+    $('adminOrders').closest('.panel').before(box);
+  }
+  const field = (label, value) => {
+    const wrap = el('div', null, 'field');
+    const input = el('input');
+    Object.assign(input, { type: 'number', min: 0, max: 100, step: 0.1, value: value ?? '' });
+    wrap.append(el('label', label), input);
+    return [wrap, input];
+  };
+  const [w1, profit] = field('سود فروشنده (٪)', pricing?.profit);
+  const [w2, tax] = field('مالیات (٪)', pricing?.tax);
+  const save = el('button', 'ذخیره درصدها', 'btn gold');
+  save.onclick = async () => {
+    const v = { profit: Number(profit.value), tax: Number(tax.value) };
+    if (profit.value === '' || tax.value === '') return window.toast('هر دو درصد را وارد کنید');
+    const r = await db.from('pricing').update(v).eq('id', 1).select();
+    if (r.error || !r.data.length) return window.toast('انجام نشد');
+    window.toast('ذخیره شد');
+    loadProducts();
+  };
+  const now = gold ? `طلای ۱۸ عیار: هر گرم ${gold.toLocaleString('fa-IR')} تومان` : 'قیمت آنلاین طلا در دسترس نیست';
+  box.replaceChildren(el('h3', 'قیمت‌گذاری'), el('p', now), w1, w2, save);
+}
+
+window.openAdmin = () => { if (admin) { renderStats(); loadProducts().then(renderPricing); renderOrders(); renderAdminProducts(); } };
 
 async function onSession(session) {
   user = session?.user ?? null;
@@ -221,6 +298,7 @@ async function onSession(session) {
   } else {
     $('adminOrders').replaceChildren();
     $('adminStats')?.replaceChildren();
+    $('adminPricing')?.replaceChildren();
     $('adminProducts').replaceChildren();
   }
   showAccount();
@@ -239,3 +317,4 @@ db.auth.onAuthStateChange((event, session) => {
 });
 loadProducts();
 recordVisit();
+setInterval(() => { if (location.hash !== '#admin') loadProducts(); }, 10 * 60 * 1000);
